@@ -652,6 +652,18 @@ Smoke ×5 vs capped ×5 (`cmp_early_r*`, `cmp_capped_r*`; capped r5 rerun in the
   fork and the rebase alike; `<HWAccels><Encoder|Decoder><Enable>` is forced off with a warning (upstream's
   deprecation). The traffic_sim config keeps the deprecated option for that reason.
 
+## 2026-11-26
+
+- **Smoke flakes under host load (noise, not the build).** The rebased binary rebuilt against the default dependency
+  prefix (same commit, same dependency versions) failed `smoke_test.sh harness` twice while a long NVENC transcode
+  job loaded the 4-core host (load ~4.4): `webrtc_impair/logs/smoke_20261126_121135` (real_world_mix 95.1% vs bar
+  95.4 plus a 335 ms `RtcSendGap`, while 340 MB of libraries were being hashed alongside) and `smoke_20261126_122746`
+  (loss_1pct 96.0% vs 97.2 with 21k RTX instead of ~1.5k, in the same minute as a 120 ms `PacketizeVideo` stall).
+  Control (separate-prefix build) under the same load `smoke_20261126_124444` PASS; the rebuilt binary again
+  `smoke_20261126_130035` PASS on every profile at or above the control. Code identical (.text sizes; srtp, ssl,
+  srt, jemalloc, opus, dav1d byte-identical). Lesson: the smoke bars have ~1-2 points of headroom; a single stall
+  of >= 100 ms in the OME process sinks a loss profile. Check `uptime` before calling a smoke failure a regression.
+
 ## 2026-12-01
 
 - Black level jumping between high and low on the production stream, no pattern in content or timing. Cause:
