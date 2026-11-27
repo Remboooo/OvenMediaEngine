@@ -145,7 +145,10 @@
 					<Name>livegpu</Name>
 					<Type>live</Type>
 					<OutputProfiles>
-						<HardwareAcceleration>true</HardwareAcceleration>
+						<HWAccels>
+							<Decoder><Enable>true</Enable></Decoder>
+							<Encoder><Enable>true</Enable></Encoder>
+						</HWAccels>
 						<OutputProfile>
 							<Name>bypass</Name>
 							<OutputStreamName>${OriginStreamName}</OutputStreamName>

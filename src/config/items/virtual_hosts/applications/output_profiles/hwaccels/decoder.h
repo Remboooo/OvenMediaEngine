@@ -29,15 +29,9 @@ namespace cfg
 				protected:
 					void MakeList() override
 					{
-						Register<Optional>("Enable", &_enable, nullptr,
-										   [=]() -> std::shared_ptr<ConfigError> {
-											   if (_enable == true)
-											   {
-												   logw("Config", "Hardware acceleration (HWAccels.Decoder) is deprecated. Falling back to the software decoder.");
-												   _enable = false;
-											   }
-											   return nullptr;
-										   });
+						// Fork: upstream (#2202) disabled GPU acceleration in the open-source edition by forcing this to software;
+						// the fork keeps NVENC / NVDEC (bee433e00, 0e2f6b865), so honour it. Same effect as <HardwareAcceleration>.
+						Register<Optional>("Enable", &_enable);
 						Register<Optional>("Modules", &_modules);
 					}
 				};

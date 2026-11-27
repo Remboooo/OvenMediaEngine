@@ -335,7 +335,14 @@
 							<OnlyKeyframes>false</OnlyKeyframes>
 						</Decodes>
 
-						<!--  'HWAccels' option is deprecated. -->
+						<!--
+						NVIDIA NVENC / NVDEC (this fork keeps them; upstream forces software since #2202).
+						Modules picks devices, e.g. NV:0; empty means any. Replaces the deprecated <HardwareAcceleration>.
+						<HWAccels>
+							<Decoder><Enable>true</Enable><Modules></Modules></Decoder>
+							<Encoder><Enable>true</Enable><Modules></Modules></Encoder>
+						</HWAccels>
+						-->
 
 						<OutputProfile>
 							<Name>bypass_stream</Name>
