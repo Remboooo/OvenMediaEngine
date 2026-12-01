@@ -31,6 +31,11 @@ public:
 	int32_t GetBitrateByMeasured() const;
 	void SetBitrateByMeasured(int32_t bitrate);
 	int32_t GetBitrateLastSecond() const;
+	// The measured bitrate smoothed over ~kBitrateSmoothingWindows measurements (one per >= 1 s window): a
+	// bypassed source's per-second bitrate swings with its keyframes and ingest jitter (4-17 Mbps on a
+	// 10 Mbps stream), which is too noisy to rank a WebRTC ABR rendition by. 0 until measured.
+	int32_t GetBitrateSmoothed() const;
+	static constexpr int kBitrateSmoothingWindows = 10;
 	void SetBitrateLastSecond(int32_t bitrate);
 
 	// Framerate (measured, video only)
@@ -82,6 +87,7 @@ private:
 	// Bitrate
 	std::atomic<int32_t> _bitrate_measured = 0;
 	std::atomic<int32_t> _bitrate_last_second = 0;
+	std::atomic<int32_t> _bitrate_smoothed = 0;
 
 	// Framerate
 	std::atomic<double> _framerate_measured = 0.0;

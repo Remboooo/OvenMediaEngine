@@ -8,10 +8,12 @@
 //==============================================================================
 #pragma once
 
+#include <algorithm>
 #include <vector>
 
 #include <base/common_types.h>
 #include <base/info/media_track.h>
+#include <base/info/track_stats.h>
 #include <modules/json_serdes/stream.h>
 
 class RtcRendition
@@ -38,21 +40,36 @@ public:
 	}
 
 	// Get bitrates
+	// What auto ABR ranks the renditions by and the bandwidth estimator compares with the link: the configured
+	// bitrate, or for a track without one (a bypassed source) its smoothed measured bitrate. The latest 1 s
+	// measurement of a bursty 10 Mbps source dipped below a 6 Mbps transcode now and then, which made the
+	// transcode the "next higher" rendition: viewers on a perfect link were "upgraded" to it and back every
+	// few seconds.
+	static uint64_t GetAbrBitrate(const std::shared_ptr<const MediaTrack> &track)
+	{
+		if (track == nullptr)
+		{
+			return 0;
+		}
+
+		const auto conf = track->GetBitrateByConfig();
+		if (conf > 0)
+		{
+			return static_cast<uint64_t>(conf);
+		}
+
+		const auto stats = track->GetStats();
+		if (stats != nullptr && stats->GetBitrateSmoothed() > 0)
+		{
+			return static_cast<uint64_t>(stats->GetBitrateSmoothed());
+		}
+
+		return static_cast<uint64_t>(std::max(track->GetBitrate(), 0));
+	}
+
 	uint64_t GetBitrates() const
 	{
-		uint64_t bitrates = 0;
-
-		if (_video_track != nullptr)
-		{
-			bitrates += _video_track->GetBitrate();
-		}
-
-		if (_audio_track != nullptr)
-		{
-			bitrates += _audio_track->GetBitrate();
-		}
-
-		return bitrates;
+		return GetAbrBitrate(_video_track) + GetAbrBitrate(_audio_track);
 	}
 
 	Json::Value ToJson() const

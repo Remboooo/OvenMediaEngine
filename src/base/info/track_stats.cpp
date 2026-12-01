@@ -103,6 +103,16 @@ int32_t TrackStats::GetBitrateByMeasured() const
 void TrackStats::SetBitrateByMeasured(int32_t bitrate)
 {
 	_bitrate_measured = bitrate;
+
+	const int32_t smoothed = _bitrate_smoothed.load();
+	_bitrate_smoothed = (smoothed == 0)
+							? bitrate
+							: static_cast<int32_t>(smoothed + (static_cast<double>(bitrate) - smoothed) / kBitrateSmoothingWindows);
+}
+
+int32_t TrackStats::GetBitrateSmoothed() const
+{
+	return _bitrate_smoothed;
 }
 
 int32_t TrackStats::GetBitrateLastSecond() const
