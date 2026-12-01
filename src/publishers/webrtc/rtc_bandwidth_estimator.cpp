@@ -292,7 +292,7 @@ void RtcBandwidthEstimator::StartTrend(uint32_t track_id)
 	_prev_frame_stats = FrameStats{};
 	_trendline_slope = 0.0;
 	_ema_trendline_slope = 0.0;
-	_ema_packet_loss_ratio = 0.0;
+	_loss.Reset();
 	_overuse_since.reset();
 }
 
@@ -433,28 +433,10 @@ double RtcBandwidthEstimator::CalculateTrendlineSlope() const
 
 double RtcBandwidthEstimator::UpdatePacketLoss(const FrameStats& stat)
 {
-	static constexpr double kAlpha = 0.8;
-	
-	if (stat.packet_total_count == 0)
-	{
-		return _ema_packet_loss_ratio;
-	}
-
-	double current_loss = static_cast<double>(stat.packet_lost_count) / static_cast<double>(stat.packet_total_count);
-
-	// Calc EMA packet loss ratio
-	if (_ema_packet_loss_ratio == 0.0)
-	{
-		_ema_packet_loss_ratio = current_loss;
-	}
-	else
-	{
-		_ema_packet_loss_ratio = (kAlpha * _ema_packet_loss_ratio) + ((1.0 - kAlpha) * current_loss);
-	}
-
-	logtt("Packet Loss: current=%.2f%%, ema=%.2f%%", current_loss * 100.0, _ema_packet_loss_ratio * 100.0);
-
-	return _ema_packet_loss_ratio;
+	const double ema = _loss.Update(stat.packet_lost_count, stat.packet_total_count, stat.first_send_ms);
+	logtt("Packet Loss: lost=%d/%d, ema=%.2f%%, lost in last %" PRId64 " ms=%d", stat.packet_lost_count, stat.packet_total_count,
+		  ema * 100.0, RtcLossTracker::kWindowMs, _loss.GetRecentLostPackets());
+	return ema;
 }
 
 void RtcBandwidthEstimator::AddCapacitySample(const FrameStats &stat)
@@ -610,7 +592,8 @@ void RtcBandwidthEstimator::DetermineNetworkState(double trend_slope, double los
 	{
 		_overuse_since = now;
 	}
-	bool congested = loss_ratio > 0.1 || (_overuse_since.has_value() && ms_since(*_overuse_since) >= kOverUseMinMs);
+	// Heavy loss counts at once, but not one lost packet: in a 9-packet frame that alone is 11%
+	bool congested = _loss.IsHeavy(kHeavyLossThreshold) || (_overuse_since.has_value() && ms_since(*_overuse_since) >= kOverUseMinMs);
 	// Loss too: the smoothed loss still carries the old rung's drops for a while after the switch
 	if (congested && _last_downgrade.has_value() && ms_since(*_last_downgrade) < kDrainMs)
 	{

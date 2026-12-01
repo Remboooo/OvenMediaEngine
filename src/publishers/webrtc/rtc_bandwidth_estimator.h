@@ -17,6 +17,8 @@
 #include <modules/rtp_rtcp/rtcp_info/transport_cc.h>
 #include <modules/rtp_rtcp/rtp_packet.h>
 
+#include "rtc_loss_tracker.h"
+
 class RtcBandwidthEstimatorSignal
 {
 public:
@@ -194,7 +196,7 @@ private:
 	double CalculateTrendlineSlope() const;
 
 	// Packet loss tracking
-	double _ema_packet_loss_ratio = 0.0;
+	RtcLossTracker _loss;
 	double UpdatePacketLoss(const FrameStats& stat);
 	
 
@@ -250,6 +252,7 @@ private:
 	// kFailedUpgradeWindowMs blocks the next one for a back-off that doubles (kInitial..kMax).
 	static constexpr double kOverUseSlopeThreshold = 0.4;
 	static constexpr double kOverUseLossThreshold = 0.05;  // 5%
+	static constexpr double kHeavyLossThreshold = 0.1;	   // 10%: down at once (RtcLossTracker::IsHeavy)
 	// Longer than a keyframe's queueing behind a link the rung fits (50 kB at 3.7 Mbps: ~110 ms); real
 	// congestion keeps the delay growing and still shows within this
 	static constexpr int64_t kOverUseMinMs = 500;
