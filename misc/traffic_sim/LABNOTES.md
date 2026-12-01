@@ -662,3 +662,12 @@ Smoke ×5 vs capped ×5 (`cmp_early_r*`, `cmp_capped_r*`; capped r5 rerun in the
   full and limited testsrc2 sources): every rung is labelled as its source, and mean luma equals bypass (labels
   only, no conversion). Not tested: browser rendering of full-range transcoded rungs over WebRTC (bypass already
   is full range, so the path is the same).
+- Auto ABR flapping on a clean wired LAN (same night): the production viewer switched bypass -> 1080p transcode
+  -> bypass every few seconds in episodes. Ruled out: the network path (direct LAN), the page (a plain viewer page
+  against production flaps too), loss (28a517d53 fixes a real loss-EMA seeding bug, not this one). An edge pulling
+  the live stream over OVT (estimator at debug) never switched: OVT gives the edge a *configured* bitrate. With
+  that patched out, so bypass is measured as on the origin, it flapped, and the log had only "upgrade" decisions
+  ("next rung 5.96 Mbps" while on bypass): the bypass rendition is ranked by its latest 1 s measured bitrate, the
+  source swings 4-17 Mbps/s, and a quiet second puts it under the 6 Mbps transcode, which becomes "higher".
+  Fixed in 61384d55f (smoothed bitrate for ABR ranking). Logs: scratch `ovtrepro/logs/run1_*`, `run2_*`.
+  Next: A/B with the 150 s recording of that source looped into the harness (baseline vs fixed).
