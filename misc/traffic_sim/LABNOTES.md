@@ -651,3 +651,14 @@ Smoke ×5 vs capped ×5 (`cmp_early_r*`, `cmp_capped_r*`; capped r5 rerun in the
 - NVENC / NVDEC: only the deprecated `<HardwareAcceleration>true</HardwareAcceleration>` enables them, in the
   fork and the rebase alike; `<HWAccels><Encoder|Decoder><Enable>` is forced off with a warning (upstream's
   deprecation). The traffic_sim config keeps the deprecated option for that reason.
+
+## 2026-12-01
+
+- Black level jumping between high and low on the production stream, no pattern in content or timing. Cause:
+  the source is full-range H.264 (VUI `pc`, bt709); bypass keeps that label, and the transcoded rungs carried the
+  same full-range samples (scale / scale_cuda convert no range) with no colour info at all, which players show as
+  limited range. Each ABR switch between bypass and a transcoded rung changed the black level. Fixed in 7b447ea63:
+  the encoders set the decoded frame's range and matrix. Checked on a scratch harness (NVENC, x264, OpenH264;
+  full and limited testsrc2 sources): every rung is labelled as its source, and mean luma equals bypass (labels
+  only, no conversion). Not tested: browser rendering of full-range transcoded rungs over WebRTC (bypass already
+  is full range, so the path is the same).
