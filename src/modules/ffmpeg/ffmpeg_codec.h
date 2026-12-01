@@ -115,6 +115,7 @@ namespace ffmpeg
 		// lambda scale. Takes effect only together with SetFixedQScale().
 		void SetGlobalQualityFromQp(int qp);
 		void SetColorRange(cmn::ColorRange color_range);
+		void SetColorMatrix(cmn::ColorMatrix color_matrix);
 		// Requires the encoder to strictly follow the standard (no experimental/non-compliant features).
 		void SetStrictCompliance();
 		void SetCompressionLevel(int compression_level);

@@ -586,6 +586,14 @@ bool AVCodecVideoEncoder::OpenCodec()
 		return false;
 	}
 
+	// Signal the range and matrix of the frames we are given (the decoder's, see
+	// UpdateOutputVideoTrackByDecodedFrame) in the bitstream's VUI. RGB is not a YUV matrix: leave it unset.
+	_codec.SetColorRange(GetRefTrack()->GetColorRange());
+	if (GetRefTrack()->GetColorMatrix() != cmn::ColorMatrix::RGB)
+	{
+		_codec.SetColorMatrix(GetRefTrack()->GetColorMatrix());
+	}
+
 	if (_module_id == cmn::MediaCodecModuleId::NVENC)
 	{
 		auto hw_device_ctx = TranscodeGPU::GetInstance()->GetDeviceContext(cmn::MediaCodecModuleId::NVENC, GetDeviceID());

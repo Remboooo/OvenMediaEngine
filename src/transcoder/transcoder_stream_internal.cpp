@@ -765,6 +765,13 @@ void TranscoderStreamInternal::UpdateOutputVideoTrackByDecodedFrame(const std::s
 			  new_output_resolution.width, new_output_resolution.height);
 	}
 
+	// The scalers keep the decoded range and matrix (scale and scale_cuda convert neither), so the encoder
+	// labels its output with them. Unlabelled H.264 is shown as limited range: from a full-range source the
+	// transcoded renditions played with crushed blacks, and the black level jumped on every ABR switch to or
+	// from the bypass rendition, which carries the source's own labels.
+	output_track->SetColorMatrix(buffer->GetColorMatrix());
+	output_track->SetColorRange(buffer->GetColorRange());
+
 	logtt("Input Timebase: %d/%d, Output Timebase: %d/%d",
 		  input_track->GetTimeBase().GetNum(), input_track->GetTimeBase().GetDen(),
 		  output_track->GetTimeBase().GetNum(), output_track->GetTimeBase().GetDen());
