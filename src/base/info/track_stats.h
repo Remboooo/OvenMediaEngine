@@ -36,6 +36,12 @@ public:
 	// 10 Mbps stream), which is too noisy to rank a WebRTC ABR rendition by. 0 until measured.
 	int32_t GetBitrateSmoothed() const;
 	static constexpr int kBitrateSmoothingWindows = 10;
+	// The highest smoothed bitrate, decaying with a half-life of kBitratePeakHalfLifeWindows measurements
+	// (~10 min): what a bypassed source needs in its busy scenes. Its quiet scenes can run far below that for
+	// a minute or more (a CBR encoder pads them with filler data, which OME drops), under a transcode of the
+	// same picture; WebRTC ABR ranks a bypassed rendition by this. 0 until measured.
+	int32_t GetBitratePeak() const;
+	static constexpr int kBitratePeakHalfLifeWindows = 600;
 	void SetBitrateLastSecond(int32_t bitrate);
 
 	// Framerate (measured, video only)
@@ -88,6 +94,7 @@ private:
 	std::atomic<int32_t> _bitrate_measured = 0;
 	std::atomic<int32_t> _bitrate_last_second = 0;
 	std::atomic<int32_t> _bitrate_smoothed = 0;
+	std::atomic<int32_t> _bitrate_peak = 0;
 
 	// Framerate
 	std::atomic<double> _framerate_measured = 0.0;

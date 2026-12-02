@@ -41,10 +41,11 @@ public:
 
 	// Get bitrates
 	// What auto ABR ranks the renditions by and the bandwidth estimator compares with the link: the configured
-	// bitrate, or for a track without one (a bypassed source) its smoothed measured bitrate. The latest 1 s
-	// measurement of a bursty 10 Mbps source dipped below a 6 Mbps transcode now and then, which made the
-	// transcode the "next higher" rendition: viewers on a perfect link were "upgraded" to it and back every
-	// few seconds.
+	// bitrate, or for a track without one (a bypassed source) the recent peak of its smoothed measured bitrate
+	// (TrackStats::GetBitratePeak). The latest 1 s measurement of a bursty 10 Mbps source dipped below a 6 Mbps
+	// transcode now and then, and a quiet scene of a CBR source stays below it for a minute (OME drops the
+	// encoder's filler data): either made the transcode the "next higher" rendition, and viewers on a perfect
+	// link were "upgraded" to it and back.
 	static uint64_t GetAbrBitrate(const std::shared_ptr<const MediaTrack> &track)
 	{
 		if (track == nullptr)
@@ -59,9 +60,9 @@ public:
 		}
 
 		const auto stats = track->GetStats();
-		if (stats != nullptr && stats->GetBitrateSmoothed() > 0)
+		if (stats != nullptr && stats->GetBitratePeak() > 0)
 		{
-			return static_cast<uint64_t>(stats->GetBitrateSmoothed());
+			return static_cast<uint64_t>(stats->GetBitratePeak());
 		}
 
 		return static_cast<uint64_t>(std::max(track->GetBitrate(), 0));

@@ -60,6 +60,34 @@ TEST(RtcAbrBitrate, BypassStaysAboveTheTranscodeThroughAQuietSecond)
 	EXPECT_EQ(playlist.GetNextLowerBitrateRendition(bypass), t1080);
 }
 
+// The leftover flapping after smoothing (harness A/B, 2026-12-02): the source's quiet scene, 40 s at 4.8 Mbps
+// once OME drops the encoder's filler data, took the smoothed bitrate under the 6 Mbps transcode
+TEST(RtcAbrBitrate, BypassStaysAboveTheTranscodeThroughAQuietScene)
+{
+	auto bypass_video = MakeTrack(MediaType::Video, MediaCodecId::H264, 0);
+	auto transcode	  = MakeTrack(MediaType::Video, MediaCodecId::H264, 6000000);
+	auto opus		  = MakeTrack(MediaType::Audio, MediaCodecId::Opus, 64000);
+	auto stats		  = bypass_video->GetStats();
+	ASSERT_NE(stats, nullptr);
+
+	RtcPlaylist playlist("auto", "auto", MediaCodecId::H264, MediaCodecId::Opus);
+	auto bypass = std::make_shared<RtcRendition>("Bypass+opus", bypass_video, opus);
+	auto t1080	= std::make_shared<RtcRendition>("1080p", transcode, opus);
+	playlist.AddRendition(bypass);
+	playlist.AddRendition(t1080);
+
+	for (int i = 0; i < 110; i++)
+	{
+		stats->SetBitrateByMeasured(10000000);
+	}
+	for (int i = 0; i < 40; i++)
+	{
+		stats->SetBitrateByMeasured(4800000);
+		ASSERT_EQ(playlist.GetNextHigherBitrateRendition(t1080), bypass) << "after " << i + 1 << " quiet seconds";
+	}
+	ASSERT_LT(stats->GetBitrateSmoothed(), 6000000);
+}
+
 // A configured bitrate is used as it is
 TEST(RtcAbrBitrate, ConfiguredBitrateWins)
 {

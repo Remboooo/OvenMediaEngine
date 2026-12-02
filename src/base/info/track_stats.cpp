@@ -8,6 +8,9 @@
 //==============================================================================
 #include "track_stats.h"
 
+#include <algorithm>
+#include <cmath>
+
 #include <base/mediarouter/media_buffer.h>
 
 // Number of samples kept for abnormal-framerate detection
@@ -104,15 +107,26 @@ void TrackStats::SetBitrateByMeasured(int32_t bitrate)
 {
 	_bitrate_measured = bitrate;
 
-	const int32_t smoothed = _bitrate_smoothed.load();
-	_bitrate_smoothed = (smoothed == 0)
-							? bitrate
-							: static_cast<int32_t>(smoothed + (static_cast<double>(bitrate) - smoothed) / kBitrateSmoothingWindows);
+	const int32_t smoothed	   = _bitrate_smoothed.load();
+	const int32_t new_smoothed = (smoothed == 0)
+									 ? bitrate
+									 : static_cast<int32_t>(smoothed + (static_cast<double>(bitrate) - smoothed) / kBitrateSmoothingWindows);
+	_bitrate_smoothed		   = new_smoothed;
+
+	// 0.5 ^ (1 / kBitratePeakHalfLifeWindows)
+	static const double kPeakDecay = std::pow(0.5, 1.0 / kBitratePeakHalfLifeWindows);
+	const auto decayed			   = static_cast<int32_t>(_bitrate_peak.load() * kPeakDecay);
+	_bitrate_peak				   = std::max(new_smoothed, decayed);
 }
 
 int32_t TrackStats::GetBitrateSmoothed() const
 {
 	return _bitrate_smoothed;
+}
+
+int32_t TrackStats::GetBitratePeak() const
+{
+	return _bitrate_peak;
 }
 
 int32_t TrackStats::GetBitrateLastSecond() const
