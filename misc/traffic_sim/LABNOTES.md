@@ -671,3 +671,16 @@ Smoke ×5 vs capped ×5 (`cmp_early_r*`, `cmp_capped_r*`; capped r5 rerun in the
   source swings 4-17 Mbps/s, and a quiet second puts it under the 6 Mbps transcode, which becomes "higher".
   Fixed in 61384d55f (smoothed bitrate for ABR ranking). Logs: scratch `ovtrepro/logs/run1_*`, `run2_*`.
   Next: A/B with the 150 s recording of that source looped into the harness (baseline vs fixed).
+- ABR A/B on the harness (2026-12-02): a port-shifted copy of the production config (same ladder), the 150 s
+  recording looped into RTMP, one headless Chrome (`webrtc_bitstream_probe.mjs` without `--rendition`, i.e. on
+  `auto`) over loopback, 10 min per run, switch requests counted from the estimator debug log. Production build:
+  88 / 88. Smoothing only (61384d55f): 8 / 8, one round trip per loop. Cause of the rest: the source is CBR with
+  H.264 filler data (21% of the bytes), which OME drops, so its quiet scene is ~4.8 Mbps for 40 s and even the
+  smoothed bitrate goes under the 6 Mbps transcode (offline per-second sums with the filler showed no dip: count
+  without filler NALs). Ranking bypass by the peak of its smoothed bitrate, 10 min half-life (d80f24d97): 0 / 0,
+  the viewer on bypass throughout, 0 loss in every run.
+- Idle CPU (2026-12-02), not a regression: the production config with no viewers, rebase build 7.08% of a core
+  vs the last pre-rebase fork build 7.16% (that one runs on the backed-up pre-rebase libs via LD_LIBRARY_PATH:
+  RUNPATH, not RPATH). Per thread the same: the three scheduled filler streams ~3.8% (the segment cache keeps the
+  demux pump off; what remains is ~1.3% per scheduled stream), the SRT listener's receive thread ~1.6%, the API
+  server 0.5%. The 8 "hlsv3" connections per scheduled stream in the stats API appear with no clients at all.
