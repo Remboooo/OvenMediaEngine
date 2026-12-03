@@ -289,6 +289,8 @@ It is not recommended to use a \<Bypass>true\</Bypass> encode item if you want a
 
 If `<Options>/<WebRtcAutoAbr>` is set to true, OvenMediaEngine will measure the bandwidth of the player session and automatically switch to the appropriate rendition.
 
+Auto ABR compares renditions by their configured `<Bitrate>`. A bypassed rendition normally has none, so in this fork it is ranked by its recent peak: the highest measured bitrate (smoothed over about 10 measurements of at least a second), decaying with a half-life of 10 minutes. Quiet scenes, such as those of a CBR source whose filler data OvenMediaEngine drops, therefore do not rank it below a transcoded rendition. If the source's bitrate drops for good, the rank follows over several minutes; until then, a viewer whose link could now carry the bypassed rendition may stay on a lower one.
+
 If `<Options>/<WebRtcAudioOnlyFallback>` is set to true, OvenMediaEngine cross-adds any audio-only rendition of the playlist (a `<Rendition>` with no `<Video>`) into every video playlist (codec bucket) that shares its audio codec. A WebRTC player can then switch to the audio-only rendition on the same PeerConnection without renegotiation - for example to keep audio while dropping video bandwidth when the player is in the background. The option is off by default. Automatic ABR never switches to the audio-only rendition; it is reachable only by an explicit rendition change, and a session that has switched to it stays there until the player switches back.
 
 Switching back from audio-only to a video rendition takes effect at that rendition's next keyframe. The switch does not request a keyframe, so video can take up to one GOP (keyframe interval) to resume.

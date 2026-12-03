@@ -1,6 +1,6 @@
 # OvenMediaEngine (fork)
 
-This is a personal fork of [OvenMediaEngine](https://github.com/OvenMediaLabs/OvenMediaEngine) / [AirenSoft/OvenMediaEngine](https://github.com/AirenSoft/OvenMediaEngine). For official releases, documentation, and support, use upstream.
+This is a personal fork of [OvenMediaEngine](https://github.com/OvenMediaLabs/OvenMediaEngine) / [AirenSoft/OvenMediaEngine](https://github.com/AirenSoft/OvenMediaEngine). For official releases, documentation, and support, use upstream. It is based on upstream `master` of 2026-11-23 (`af0f55cc4`).
 
 > **Warning:** This fork is **not** nearly as well tested as mainline OvenMediaEngine. It is maintained like a hobby project — expect rough edges, limited review, and no production support guarantees. Use at your own risk.
 
@@ -44,6 +44,8 @@ Compared with upstream OvenMediaEngine.
   * Feedback arrival times are parsed correctly (receive deltas accumulate).
   * Capacity is measured from packet trains.
   * It settles on the best rendition for the link within seconds, and switches back up after congestion.
+  * One lost packet on a clean path no longer switches the viewer down.
+  * A bypassed rendition is ranked by its recent peak bitrate, not by its latest second. Before, a quiet scene put the source's rendition under a transcoded one, and viewers on a clean LAN flapped between the two (88 switches each way in 10 minutes, now 0). See [how it ranks a bypassed rendition](docs/streaming/webrtc-publishing.md#create-playlist-for-webrtc-abr).
   * REMB is ignored while transport-wide feedback flows (Chrome's REMB forced needless down-switches).
 * **Several renditions at once** (a 4K passthrough beside a transcoded ladder) no longer freeze each other. Each session has its own send thread, each rendition packetizes on its own worker, and the UDP send buffer is larger.
 * **Pacer (`<JitterBuffer>`):**
@@ -54,6 +56,7 @@ Compared with upstream OvenMediaEngine.
 
 **Elsewhere:**
 
+* **Transcoder:** transcoded video carries the source's colour range and matrix. Before, a full-range source came out unlabelled, so players crushed the blacks, and the black level jumped on every switch to or from the bypassed rendition.
 * **Monitoring:** session counters no longer drift when a stream is deleted while viewers are connected.
 
 Everything else follows upstream OvenMediaEngine.

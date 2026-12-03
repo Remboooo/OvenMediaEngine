@@ -47,7 +47,9 @@ deploying is skipped for now (user).
 | Smoke-test bar (fixed 97% on a non-decoding probe) | DONE ea1c9fe40: decoding viewers on desktop A + per-profile baseline | 2026-10-24 |
 | Patched build passes source arrival jitter to viewers (+33–36 ms clean, up to ~100 ms impaired, vs upstream; more freezing at 240 ms jitter) | DONE bb2f1b7c1 (capped release; deployed 16:40, prod smoke PASS 17:57): delay −30–55 ms, send p99 125 → 72 ms. Early-side jitter: early anchor tried; no regression and no viewer-visible gain (2026-10-25), kept as a patch. 240 ms step unchanged | 2026-10-24 |
 | Decode check on B-frame streams (s1080) flags late-completed frames | OPEN: d636baefa decodes in arrival order; a frame completed late keeps its place ("reference picture missing during reorder", ~10/step under reorder or loss). Needs decode order from slice headers (frame_num, nal_ref_idc). Viewer metrics unaffected | 2026-10-24 |
-| Rebase onto upstream master (af0f55cc4): do the upstream fixes that replaced ours (NACK, ULPFEC generator, LL-HLS session leak, monitoring drift) serve as well? | CHASING: A/B fork vs rebased | 2026-11-24 |
+| Rebase onto upstream master (af0f55cc4): do the upstream fixes that replaced ours (NACK, ULPFEC generator, LL-HLS session leak, monitoring drift) serve as well? | DONE: rebased at least as good (a few ms of e2e accepted); deployed 2026-11-26 | 2026-11-25 |
+| Auto ABR flapping on a clean LAN (bypass ranked by its latest second) | DONE 28a517d53, 61384d55f, d80f24d97 (A/B 88 → 8 → 0 switches) | 2026-12-01 |
+| Black level jumps on ABR switches (unlabelled transcodes) | DONE 7b447ea63 | 2026-12-01 |
 
 ## 2026-10-22
 
@@ -651,6 +653,7 @@ Smoke ×5 vs capped ×5 (`cmp_early_r*`, `cmp_capped_r*`; capped r5 rerun in the
 - NVENC / NVDEC: only the deprecated `<HardwareAcceleration>true</HardwareAcceleration>` enables them, in the
   fork and the rebase alike; `<HWAccels><Encoder|Decoder><Enable>` is forced off with a warning (upstream's
   deprecation). The traffic_sim config keeps the deprecated option for that reason.
+  Superseded by df8e629d6: `<HWAccels>` is honoured, and the traffic_sim config uses it.
 
 ## 2026-11-26
 
