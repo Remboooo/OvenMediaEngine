@@ -6,7 +6,7 @@ This is a personal fork of [OvenMediaEngine](https://github.com/OvenMediaLabs/Ov
 
 ## What this fork adds
 
-Most of the work is WebRTC stability: no more freezes from OME's own send path, loss recovery that works, and auto ABR that settles on the right rendition. All of it was found and measured with the [pre-release real-world test](misc/README.md) in `misc/`. That test plays streams to real Chrome and Firefox through controlled loss, delay, jitter, outages and bottlenecks, and measures frame drops, freezes, delay and memory.
+Most of the work is WebRTC stability: no more freezes from OME's own send path, more robust loss recovery, and auto ABR that settles on the right rendition. All of it was found and measured with the [pre-release real-world test](misc/README.md) in `misc/`. That test plays streams to real Chrome and Firefox through controlled loss, delay, jitter, outages and bottlenecks, and measures frame drops, freezes, delay and memory.
 
 ### Features
 
@@ -34,13 +34,11 @@ Compared with upstream OvenMediaEngine.
 * **Retransmission (`<Rtx>`):**
   * a late NACK is never answered with the wrong packet (the sent log matched slots, not sequence numbers);
   * a stale cached copy is never served after the history slot was reused;
-  * every NACKed packet is resent, not only the first;
   * retransmissions get fresh transport-wide sequence numbers, as in libwebrtc.
-* **ULPFEC (`<Ulpfec>`)** now actually recovers packets: before, browsers recovered none.
-  * The parity covers header extensions as RFC 5109 requires and uses each session's own sequence numbers.
-  * It is encoded on a bounded worker, off the send path; encoded inline, it delayed every 4K frame by tens of ms.
+* **ULPFEC (`<Ulpfec>`):**
+  * The parity is encoded on a bounded worker, off the send path; encoded inline, it holds up the last packet of every frame by the cost of the encode.
   * After a slow repair, the sequence numbers Chrome has forgotten as padding are announced again. Without that, a repair on a path with 50 ms or more round trip could freeze the viewer until the next keyframe.
-* **Auto ABR** works. Before, it fell to the lowest rendition within seconds on a clean path and stayed there, because FEC packets left gaps in the transport-wide sequence numbers that read as loss.
+* **Auto ABR:**
   * Feedback arrival times are parsed correctly (receive deltas accumulate).
   * Capacity is measured from packet trains.
   * It settles on the best rendition for the link within seconds, and switches back up after congestion.
@@ -57,7 +55,7 @@ Compared with upstream OvenMediaEngine.
 **Elsewhere:**
 
 * **Transcoder:** transcoded video carries the source's colour range and matrix. Before, a full-range source came out unlabelled, so players crushed the blacks, and the black level jumped on every switch to or from the bypassed rendition.
-* **Monitoring:** session counters no longer drift when a stream is deleted while viewers are connected.
+* **Monitoring:** session counters no longer drift when an output stream is deleted on its own while viewers are connected, or when a WebRTC session is disconnected twice.
 
 Everything else follows upstream OvenMediaEngine.
 
